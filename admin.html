@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin - LA FAMILIA</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0a0a0a;color:#eee;font:16px/1.4 system-ui,sans-serif;padding:16px;max-width:760px;margin:auto}
+h1{font-size:26px;margin:8px 0 16px}h2{font-size:18px;margin:26px 0 10px;border-left:4px solid #d7141a;padding-left:8px}
+input,select,textarea{width:100%;background:#151515;color:#fff;border:1px solid #333;padding:10px;font:inherit;border-radius:6px}
+label{display:block;font-size:13px;color:#aaa;margin:8px 0 3px}
+.card{background:#151515;border:1px solid #2a2a2a;border-radius:8px;padding:12px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{background:#d7141a;color:#fff;border:0;border-radius:6px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:#333}button.s{padding:6px 10px;font-size:13px}
+.bar{position:sticky;bottom:0;background:#0a0a0a;padding:12px 0;display:flex;gap:10px;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}.chk input{width:auto}
+.th{display:flex;gap:8px;align-items:center;margin-bottom:8px}.th img{width:90px;height:56px;object-fit:cover;border-radius:4px}
+#login{max-width:340px;margin:20vh auto;text-align:center}#login input{margin:12px 0}
+</style>
+</head>
+<body>
+<div id="login"><h1>LA FAMILIA · Admin</h1><input id="code" type="password" placeholder="Kodi" autocomplete="current-password"><button id="go" style="width:100%">Hyr</button><p id="err" style="color:#f66;margin-top:10px"></p></div>
+<div id="app" hidden>
+<h1>Paneli i LA FAMILIA</h1>
+<h2>Të përgjithshme</h2>
+<div class="card">
+<label>Emri</label><input data-k="name">
+<label>Slogani</label><input data-k="tagline">
+<label>Paralajmërimi (+17 vjeç)</label><input data-k="warning">
+<label>Logo</label><div class="th"><img id="logoimg" alt=""><input type="file" accept="image/*" id="logofile"></div>
+<label>Teksti i poshtëm (footer)</label><textarea data-k="footer" rows="2"></textarea>
+</div>
+<h2>Titujt e seksioneve</h2>
+<div class="card row">
+<div><label>Lojtarët</label><input data-s="members"></div><div><label>Foto</label><input data-s="gallery"></div>
+<div><label>Kërkesa</label><input data-s="apply"></div></div>
+<h2>Anëtarët</h2><div id="members"></div><button class="g" id="addm">+ Shto anëtar</button>
+<h2>Foto (galeria)</h2><div id="gallery"></div>
+<div class="card"><label>Shto foto nga telefoni</label><input type="file" accept="image/*" id="galfile" multiple></div>
+<h2>Muzika e faqes</h2>
+<div class="card"><label>Titulli (shfaqet te butoni)</label><input id="mt">
+<label>Linku i muzikës (ose ngarko mp3 më poshtë)</label><input id="mu" placeholder="/music.mp3 ose https://...mp3">
+<label>Ngarko mp3 nga telefoni (maks ~4 MB)</label><input type="file" accept="audio/*" id="mf">
+<div class="th" style="margin-top:8px"><audio id="mp" controls style="width:100%"></audio><button class="g s" id="mx">Hiqe</button></div></div>
+<h2>Pozicionet (një për rresht)</h2><div class="card"><textarea id="positions" rows="5"></textarea></div>
+<h2>Mesazhi i kërkesës</h2><div class="card"><textarea data-k="messageTemplate" rows="3"></textarea><label>Përdor {pozicioni} ku do të futet pozicioni</label></div>
+<div class="bar"><button id="save">Ruaj ndryshimet</button><span id="st"></span></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);let D,code=sessionStorage.lfc||'';
+const H=()=>({'content-type':'application/json','x-admin-code':code});
+async function login(c){const r=await fetch('/api/login',{method:'POST',headers:{'x-admin-code':c}});
+ if(!r.ok){$('#err').textContent='Kodi gabim';return}
+ code=c;sessionStorage.lfc=c;$('#login').hidden=true;$('#app').hidden=false;
+ D=await (await fetch('/api/data')).json();draw();}
+$('#go').onclick=()=>login($('#code').value.trim());
+$('#code').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+if(code)login(code);
+function draw(){
+ document.querySelectorAll('[data-k]').forEach(i=>i.value=D[i.dataset.k]||'');
+ document.querySelectorAll('[data-s]').forEach(i=>i.value=D.sections[i.dataset.s]||'');
+ document.querySelector('#logoimg').src=D.logo;const M=D.music||{};$('#mt').value=M.title||'';$('#mu').value=M.url||'';$('#mp').src=M.url||'';$('#positions').value=D.positions.join('\n');
+ $('#members').innerHTML=D.members.map((m,i)=>`<div class="card" data-i="${i}">
+ <div class="row"><div><label>Grupi</label><input data-f="group" value="${e(m.group)}"></div><div><label>Roli</label><input data-f="role" value="${e(m.role)}"></div>
+ <div><label>Emri</label><input data-f="name" value="${e(m.name)}"></div><div><label>ID loje</label><input data-f="gameId" value="${e(m.gameId)}"></div></div>
+ <label>TikTok (pa @)</label><input data-f="tiktok" value="${e(m.tiktok)}">
+ <label class="chk"><input type="checkbox" data-f="recv" ${m.recv?'checked':''}> Shfaqet te "Kujt t'ia dërgoj mesazhin"</label>
+ <div style="margin-top:8px;display:flex;gap:6px"><button class="g s" data-a="up">↑</button><button class="g s" data-a="dn">↓</button><button class="s" data-a="del">Fshij</button></div></div>`).join('');
+ $('#gallery').innerHTML=D.gallery.map((u,i)=>`<div class="card th" data-g="${i}"><img src="${e(u)}" alt=""><input value="${e(u)}" data-gu><button class="s" data-gd>Fshij</button></div>`).join('');
+}
+function e(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function collect(){
+ D.music={title:$('#mt').value.trim(),url:$('#mu').value.trim()};
+ document.querySelectorAll('[data-k]').forEach(i=>D[i.dataset.k]=i.value);
+ document.querySelectorAll('[data-s]').forEach(i=>D.sections[i.dataset.s]=i.value);
+ D.positions=$('#positions').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ document.querySelectorAll('#members .card').forEach(c=>{const m=D.members[c.dataset.i];
+  c.querySelectorAll('[data-f]').forEach(i=>m[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim())});
+ D.gallery=[...document.querySelectorAll('[data-gu]')].map(i=>i.value.trim()).filter(Boolean);
+}
+$('#addm').onclick=()=>{collect();D.members.push({group:'LOJTARËT',role:'Lojtar',name:'',gameId:'',tiktok:'',recv:false});draw()};
+$('#members').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;collect();
+ const i=+b.closest('.card').dataset.i,a=b.dataset.a,L=D.members;
+ if(a==='del'&&confirm('Ta fshij?'))L.splice(i,1);
+ if(a==='up'&&i>0)[L[i-1],L[i]]=[L[i],L[i-1]];
+ if(a==='dn'&&i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]];draw()};
+$('#gallery').onclick=e=>{if(e.target.dataset.gd!==undefined){collect();D.gallery.splice(+e.target.closest('.card').dataset.g,1);draw()}};
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+ const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
+async function up(file){const data=await shrink(file);
+ const r=await fetch('/api/upload',{method:'POST',headers:H(),body:JSON.stringify({data})});return (await r.json()).url}
+$('#galfile').onchange=async ev=>{collect();$('#st').textContent='Po ngarkohet...';
+ for(const f of ev.target.files)D.gallery.push(await up(f));$('#st').textContent='U ngarkua. Shtyp Ruaj.';draw();ev.target.value=''};
+$('#mf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+ if(f.size>4.2e6){$('#st').textContent='Skedari është shumë i madh (maks ~4 MB). Përdor link.';return}
+ collect();$('#st').textContent='Po ngarkohet muzika...';
+ const data=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+ const r=await fetch('/api/upload',{method:'POST',headers:H(),body:JSON.stringify({data})});
+ if(!r.ok){$('#st').textContent='Ngarkimi dështoi (skedari shumë i madh?)';return}
+ D.music.url=(await r.json()).url;if(!D.music.title)D.music.title=f.name.replace(/\.[^.]+$/,'');
+ $('#st').textContent='U ngarkua. Shtyp Ruaj.';draw();ev.target.value=''};
+$('#mx').onclick=()=>{collect();D.music={url:'',title:''};draw()};
+$('#logofile').onchange=async ev=>{collect();$('#st').textContent='Po ngarkohet...';D.logo=await up(ev.target.files[0]);$('#st').textContent='U ngarkua. Shtyp Ruaj.';draw()};
+$('#save').onclick=async()=>{collect();const r=await fetch('/api/data',{method:'POST',headers:H(),body:JSON.stringify(D)});
+ $('#st').textContent=r.ok?'U ruajt ✓':'Gabim gjatë ruajtjes'};
+</script>
+</body>
+</html>

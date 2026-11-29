@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA FAMILIA</title>
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--card:#151515;--line:#2a2a2a;--tx:#f2f2f2;--mut:#9a9a9a;--red:#d7141a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,h3,.big{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.04em}
+.hero{min-height:92vh;display:grid;place-items:center;text-align:center;padding:32px 20px;position:relative;
+background:linear-gradient(#0a0a0acc,#0a0a0a),var(--hb) center/cover}
+.hero img{width:min(220px,55vw);border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 60px #d7141a55}
+.hero h1{font-size:clamp(56px,16vw,150px);line-height:.95;margin-top:20px}
+.hero p{font-family:'Bebas Neue';font-size:clamp(22px,5vw,34px);color:var(--red);letter-spacing:.3em}
+.warn{display:inline-block;margin-top:24px;border:1px solid var(--red);padding:8px 16px;font-weight:600;font-size:14px}
+main{max-width:980px;margin:auto;padding:0 18px 60px}
+section{padding-top:64px}
+h2{font-size:42px;border-left:5px solid var(--red);padding-left:12px;margin-bottom:22px}
+h3{font-size:24px;color:var(--mut);margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.m{background:var(--card);border:1px solid var(--line);padding:14px 16px}
+.m .r{color:var(--red);font-size:13px;font-weight:600}
+.m .n{font-family:'Bebas Neue';font-size:30px;line-height:1.1}
+.m .i{color:var(--mut);font-size:14px}
+.m a{display:inline-block;margin-top:8px;color:#fff;font-weight:600;font-size:14px;border-bottom:1px solid var(--red);text-decoration:none}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.gal img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;cursor:zoom-in;border:1px solid var(--line)}
+form{background:var(--card);border:1px solid var(--line);padding:20px;display:grid;gap:14px}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+input,select{background:#0a0a0a;color:#fff;border:1px solid var(--line);padding:12px;font:inherit;border-radius:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--red)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{margin-top:4px}
+button{background:var(--red);color:#fff;border:0;padding:14px;font:inherit;font-family:'Bebas Neue';font-size:22px;letter-spacing:.06em;cursor:pointer}
+#prev{background:#0a0a0a;border:1px dashed var(--line);padding:12px;color:var(--mut);font-size:14px;min-height:48px}
+#msg{font-size:14px;color:#7ddc7d}
+footer{text-align:center;padding:40px 18px;border-top:1px solid var(--line);color:var(--mut);white-space:pre-line;font-family:'Bebas Neue';font-size:22px;letter-spacing:.08em}
+#mus{position:fixed;right:14px;bottom:14px;z-index:8;display:none;background:#0a0a0acc;border:1px solid var(--red);padding:10px 14px;font-size:18px;backdrop-filter:blur(6px)}
+#lb{position:fixed;inset:0;background:#000e;display:none;place-items:center;z-index:9}#lb img{max-width:96vw;max-height:92vh}
+</style>
+</head>
+<body>
+<header class="hero" id="hero"><div><img id="logo" alt="Logo"><h1 id="name"></h1><p id="tag"></p><div class="warn" id="warn"></div></div></header>
+<main>
+<section><h2 id="t-members"></h2><div id="members"></div></section>
+<section><h2 id="t-gallery"></h2><div class="gal" id="gal"></div></section>
+<section><h2 id="t-apply"></h2>
+<form id="f">
+<label>ID e lojës<input id="uid" required placeholder="p.sh. AB123456"></label>
+<label>Vendi që dëshiron të aplikosh<select id="pos" required></select></label>
+<label>Kujt dëshiron t'ia dërgosh mesazhin<select id="to" required></select></label>
+<label class="chk"><input type="checkbox" id="age" required><span id="warn2"></span> Konfirmoj që jam mbi 17 vjeç.</label>
+<div id="prev"></div>
+<button type="submit">DËRGO NË TIKTOK</button>
+<div id="msg"></div>
+</form></section>
+</main>
+<footer id="foot"></footer>
+<button id="mus" aria-label="Muzika"></button><audio id="aud" loop preload="none"></audio>
+<div id="lb" onclick="this.style.display='none'"><img id="lbi" alt=""></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D;
+const msgText=()=>D.messageTemplate.replace('{pozicioni}',$('pos').value||'______');
+function upd(){$('prev').textContent=msgText()}
+fetch('/api/data').then(r=>r.json()).then(d=>{D=d;
+ $('logo').src=d.logo;$('name').textContent=d.name;$('tag').textContent=d.tagline;$('warn').textContent=d.warning;$('warn2').textContent=d.warning+'.';
+ document.title=d.name;if(d.gallery[0])$('hero').style.setProperty('--hb',`url(${d.gallery[0]})`);
+ $('t-members').textContent=d.sections.members;$('t-gallery').textContent=d.sections.gallery;$('t-apply').textContent=d.sections.apply;
+ const groups={};d.members.forEach(m=>(groups[m.group]=groups[m.group]||[]).push(m));
+ $('members').innerHTML=Object.entries(groups).map(([g,l])=>`<h3>${esc(g)}</h3><div class="grid">`+l.map(m=>`<div class="m"><div class="r">${esc(m.role)}</div><div class="n">${esc(m.name)}</div><div class="i">ID: ${esc(m.gameId)}</div>${m.tiktok?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.tiktok)}" target="_blank" rel="noopener">TikTok @${esc(m.tiktok)}</a>`:''}</div>`).join('')+`</div>`).join('');
+ $('gal').innerHTML=d.gallery.map(u=>`<img src="${esc(u)}" alt="Foto" loading="lazy">`).join('');
+ $('gal').onclick=e=>{if(e.target.tagName==='IMG'){$('lbi').src=e.target.src;$('lb').style.display='grid'}};
+ $('pos').innerHTML=d.positions.map(p=>`<option>${esc(p)}</option>`).join('');
+ const rc=d.members.filter(m=>m.recv);
+ $('to').innerHTML=rc.map(m=>`<option value="${esc(m.tiktok)}">${esc(m.name)}</option>`).join('');
+ $('foot').textContent=d.footer;upd();initMusic(d.music);
+});
+$('pos').onchange=upd;
+function initMusic(m){
+ if(!m||!m.url)return;const a=$('aud'),b=$('mus');a.src=m.url;b.style.display='block';
+ const lab=()=>b.textContent=(a.paused?'▶ ':'❚❚ ')+(m.title||'Muzika');lab();
+ b.onclick=e=>{e.stopPropagation();a.paused?a.play().catch(()=>{}):a.pause()};
+ a.onplay=a.onpause=lab;
+ a.play().catch(()=>{const go=()=>{a.play().catch(()=>{});document.removeEventListener('pointerdown',go)};document.addEventListener('pointerdown',go)});
+}
+$('f').onsubmit=async e=>{e.preventDefault();
+ const t=`${msgText()}\nID: ${$('uid').value.trim()}`;
+ try{await navigator.clipboard.writeText(t)}catch(_){}
+ $('msg').textContent='Mesazhi u kopjua. Ngjite në TikTok dhe dërgoje.';
+ window.open('https://www.tiktok.com/@'+encodeURIComponent($('to').value),'_blank');
+};
+</script>
+</body>
+</html>
